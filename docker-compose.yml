@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: joomla
+      MARIADB_USER: joomla
+      MARIADB_PASSWORD: joomla
+      MARIADB_ROOT_PASSWORD: joomla
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  joomla:
+    image: joomla:6.1.2-php8.4-apache
+    depends_on:
+      db:
+        condition: service_healthy
+      fake-api:
+        condition: service_started
+    environment:
+      JOOMLA_DB_HOST: db
+      JOOMLA_DB_USER: joomla
+      JOOMLA_DB_PASSWORD: joomla
+      JOOMLA_DB_NAME: joomla
+      VEDISMM_API_BASE_URL: http://fake-api:8080/api/v1
+    ports:
+      - "18089:80"
+
+  fake-api:
+    image: php:8.4-cli
+    working_dir: /app
+    command: php -S 0.0.0.0:8080 router.php
+    volumes:
+      - ./tests/fake-api:/app:ro
