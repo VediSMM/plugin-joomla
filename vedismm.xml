@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="system" method="upgrade">
+  <name>PLG_SYSTEM_VEDISMM</name>
+  <author>VediSMM</author>
+  <version>0.1.0-dev</version>
+  <description>Send Joomla articles to VediSMM as explicit drafts, scheduled posts, or publish jobs.</description>
+  <files>
+    <filename plugin="vedismm">plugins/system/vedismm/vedismm.php</filename>
+    <folder>plugins/system/vedismm/src</folder>
+    <folder>plugins/system/vedismm/forms</folder>
+  </files>
+  <config>
+    <fields name="params" addfieldprefix="Joomla\Component\Config\Administrator\Field">
+      <fieldset name="basic" />
+    </fields>
+  </config>
+</extension>

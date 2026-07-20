@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VediSMM\Joomla\Service;
+
+use RuntimeException;
+use VediSMM\Joomla\Domain\Idempotency;
+
+final class SubmissionService
+{
+    public function __construct(private readonly VediSMMGateway $gateway, private readonly string $installationId)
+    {
+    }
+
+    /** @param array<string,mixed> $article @param array<string,array<int,mixed>> $targets @param array<string,mixed> $context @return array<string,mixed> */
+    public function submit(array $article, array $targets, array $context): array
+    {
+        if (($context['can_edit'] ?? false) !== true) {
+            throw new RuntimeException('vedismm_acl_denied');
+        }
+        if (($context['form_token_valid'] ?? false) !== true) {
+            throw new RuntimeException('vedismm_invalid_form_token');
+        }
+
+        $entityId = (int) ($article['id'] ?? 0);
+        $revision = (int) ($context['revision'] ?? 1);
+        $action = (string) ($context['action'] ?? 'draft');
+        $draft = ContentMapper::fromArticle($article, $targets);
+        $draftKey = Idempotency::forAction($this->installationId, 'article', $entityId, $revision, 'draft');
+        $draftResponse = $this->gateway->createDraft($draft, $draftKey);
+        $draftData = is_array($draftResponse['body']['data'] ?? null) ? $draftResponse['body']['data'] : [];
+        $postId = (int) ($draftData['id'] ?? 0);
+        $version = (int) ($draftData['version'] ?? 1);
+
+        if ($action === 'draft') {
+            return $this->result($entityId, $revision, $action, $draftResponse, $postId, null, $draftKey);
+        }
+        if ($action === 'schedule') {
+            $response = $this->gateway->schedule($postId, (string) ($draftResponse['headers']['ETag'] ?? ''), (string) ($context['scheduled_at'] ?? ''));
+            return $this->result($entityId, $revision, $action, $response, $postId, null, $draftKey);
+        }
+        if ($action === 'publish') {
+            $key = Idempotency::forAction($this->installationId, 'article', $entityId, $revision, 'publish');
+            $response = $this->gateway->publish($postId, $version, $key);
+            $data = is_array($response['body']['data'] ?? null) ? $response['body']['data'] : [];
+            return $this->result($entityId, $revision, $action, $response, $postId, (int) ($data['id'] ?? 0), $key);
+        }
+
+        throw new RuntimeException('vedismm_unknown_action');
+    }
+
+    /** @param array{headers:array<string,string>,body:array<string,mixed>} $response @return array<string,mixed> */
+    private function result(int $entityId, int $revision, string $action, array $response, int $postId, ?int $jobId, string $key): array
+    {
+        $data = is_array($response['body']['data'] ?? null) ? $response['body']['data'] : [];
+        $requestId = $response['headers']['Request-Id'] ?? null;
+        return [
+            'post_id' => $postId,
+            'status' => (string) ($data['status'] ?? 'unknown'),
+            'job_id' => $jobId,
+            'idempotency_key' => $key,
+            'audit' => [
+                'entity_type' => 'article',
+                'entity_id' => $entityId,
+                'revision' => $revision,
+                'action' => $action,
+                'request_id' => $requestId,
+            ],
+        ];
+    }
+}

@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'VediSMM\\Joomla\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+
+    $path = __DIR__ . '/../plugins/system/vedismm/src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+    if (is_file($path)) {
+        require $path;
+    }
+});
+
+$passed = 0;
+$failed = 0;
+
+function joomla_submission_check(string $name, bool $condition, mixed $detail = null): void
+{
+    global $passed, $failed;
+    if ($condition) {
+        $passed++;
+        echo "  ✓ {$name}\n";
+        return;
+    }
+    $failed++;
+    echo "  ✗ FAIL: {$name}\n";
+    if ($detail !== null) {
+        echo '    - ' . json_encode($detail, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+    }
+}
+
+function joomla_submission_finish(): never
+{
+    global $passed, $failed;
+    echo "\n----------------------------------------\n";
+    echo "Passed: {$passed}, Failed: {$failed}\n";
+    exit($failed > 0 ? 1 : 0);
+}
+
+$classes = [
+    'VediSMM\\Joomla\\Extension\\VediSMM',
+    'VediSMM\\Joomla\\Service\\VediSMMGateway',
+    'VediSMM\\Joomla\\Service\\SubmissionService',
+];
+foreach ($classes as $class) {
+    joomla_submission_check("{$class} exists", class_exists($class));
+}
+if (array_filter($classes, static fn (string $class): bool => !class_exists($class)) !== []) {
+    joomla_submission_finish();
+}
+
+$gatewayClass = 'VediSMM\\Joomla\\Service\\VediSMMGateway';
+$serviceClass = 'VediSMM\\Joomla\\Service\\SubmissionService';
+$calls = [];
+$transport = static function (array $request) use (&$calls): array {
+    $calls[] = $request;
+    if ($request['path'] === '/posts') {
+        return ['status' => 201, 'headers' => ['Request-Id' => 'fixture-draft', 'ETag' => '"v1"'], 'body' => ['data' => ['id' => 301, 'status' => 'draft', 'version' => 1]]];
+    }
+    if ($request['path'] === '/posts/301/schedule') {
+        return ['status' => 200, 'headers' => ['Request-Id' => 'fixture-schedule', 'ETag' => '"v2"'], 'body' => ['data' => ['id' => 301, 'status' => 'scheduled', 'version' => 2]]];
+    }
+    if ($request['path'] === '/posts/301/publish') {
+        return ['status' => 202, 'headers' => ['Request-Id' => 'fixture-publish'], 'body' => ['data' => ['id' => 401, 'status' => 'queued']]];
+    }
+    throw new RuntimeException('unexpected path');
+};
+
+$service = new $serviceClass(new $gatewayClass('secret-token', $transport), 'install-abc');
+$article = ['id' => 42, 'title' => 'Title', 'introtext' => '<p>Intro</p>', 'fulltext' => '<p>Full</p>', 'url' => 'https://example.test/a'];
+$targets = ['account_ids' => ['101'], 'group_ids' => ['201'], 'media_ids' => []];
+$context = ['can_edit' => true, 'form_token_valid' => true, 'revision' => 7];
+
+$draft = $service->submit($article, $targets, $context + ['action' => 'draft']);
+joomla_submission_check('draft sends normalized body with stable key',
+    $draft['post_id'] === 301
+    && $draft['status'] === 'draft'
+    && $calls[0]['headers']['Authorization'] === 'Bearer secret-token'
+    && $calls[0]['headers']['Idempotency-Key'] === 'cms:install-abc:article:42:7:draft'
+    && $calls[0]['body']['account_ids'] === [101]);
+
+$calls = [];
+$scheduled = $service->submit($article, $targets, $context + ['action' => 'schedule', 'scheduled_at' => '2026-08-01T12:30:00+03:00']);
+joomla_submission_check('schedule uses Joomla token-guarded draft ETag',
+    $scheduled['status'] === 'scheduled'
+    && $calls[1]['headers']['If-Match'] === '"v1"'
+    && $calls[1]['body'] === ['scheduled_at' => '2026-08-01T12:30:00+03:00']);
+
+$calls = [];
+$published = $service->submit($article, $targets, $context + ['action' => 'publish']);
+joomla_submission_check('publish queues versioned job with safe audit metadata',
+    $published['job_id'] === 401
+    && $published['audit'] === ['entity_type' => 'article', 'entity_id' => 42, 'revision' => 7, 'action' => 'publish', 'request_id' => 'fixture-publish']
+    && $calls[1]['headers']['Idempotency-Key'] === 'cms:install-abc:article:42:7:publish'
+    && $calls[1]['body'] === ['version' => 1]);
+
+foreach ([['can_edit' => false, 'form_token_valid' => true, 'code' => 'vedismm_acl_denied'], ['can_edit' => true, 'form_token_valid' => false, 'code' => 'vedismm_invalid_form_token']] as $case) {
+    try {
+        $service->submit($article, $targets, ['revision' => 7, 'action' => 'draft'] + $case);
+        joomla_submission_check($case['code'], false);
+    } catch (RuntimeException $exception) {
+        joomla_submission_check($case['code'], $exception->getMessage() === $case['code']);
+    }
+}
+
+$redactingGateway = new $gatewayClass('secret-token', static fn (): array => throw new RuntimeException('Bearer secret-token leaked'));
+try {
+    (new $serviceClass($redactingGateway, 'install-abc'))->submit($article, $targets, $context + ['action' => 'draft']);
+    joomla_submission_check('gateway redacts credentials', false);
+} catch (RuntimeException $exception) {
+    joomla_submission_check('gateway redacts credentials',
+        str_contains($exception->getMessage(), 'vedismm_api_error')
+        && !str_contains($exception->getMessage(), 'secret-token'));
+}
+
+joomla_submission_finish();

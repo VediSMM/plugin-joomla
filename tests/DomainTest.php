@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'VediSMM\\Joomla\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+
+    $path = __DIR__ . '/../plugins/system/vedismm/src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+    if (is_file($path)) {
+        require $path;
+    }
+});
+
+$passed = 0;
+$failed = 0;
+
+function joomla_domain_check(string $name, bool $condition, mixed $detail = null): void
+{
+    global $passed, $failed;
+    if ($condition) {
+        $passed++;
+        echo "  ✓ {$name}\n";
+        return;
+    }
+    $failed++;
+    echo "  ✗ FAIL: {$name}\n";
+    if ($detail !== null) {
+        echo '    - ' . json_encode($detail, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+    }
+}
+
+function joomla_domain_finish(): never
+{
+    global $passed, $failed;
+    echo "\n----------------------------------------\n";
+    echo "Passed: {$passed}, Failed: {$failed}\n";
+    exit($failed > 0 ? 1 : 0);
+}
+
+$draftClass = 'VediSMM\\Joomla\\Domain\\DraftInput';
+$normalizerClass = 'VediSMM\\Joomla\\Domain\\Normalizer';
+$idempotencyClass = 'VediSMM\\Joomla\\Domain\\Idempotency';
+$mapperClass = 'VediSMM\\Joomla\\Service\\ContentMapper';
+foreach ([$draftClass, $normalizerClass, $idempotencyClass, $mapperClass] as $class) {
+    joomla_domain_check("{$class} exists", class_exists($class));
+}
+if (!class_exists($draftClass) || !class_exists($normalizerClass) || !class_exists($idempotencyClass) || !class_exists($mapperClass)) {
+    joomla_domain_finish();
+}
+
+$input = new $draftClass(str_repeat('Ж', 220), '<p>Hello&nbsp;<b>Joomla</b></p>', ' HTTPS://Example.Test/a ', ['101', 101, 0], ['201'], [301, 301]);
+joomla_domain_check('DraftInput normalizes title, content, URL and IDs',
+    mb_strlen($input->title) === 190
+    && $input->content === 'Hello Joomla'
+    && $input->link === 'https://Example.Test/a'
+    && $input->accountIds === [101]
+    && $input->groupIds === [201]
+    && $input->mediaIds === [301]);
+joomla_domain_check('Idempotency format is exact',
+    $idempotencyClass::forAction('install-abc', 'article', 42, 7, 'draft') === 'cms:install-abc:article:42:7:draft');
+
+$mapped = $mapperClass::fromArticle([
+    'id' => 42,
+    'title' => '  Joomla &amp; VediSMM  ',
+    'introtext' => '<p>Intro&nbsp;text</p>',
+    'fulltext' => '<p>Full text</p>',
+    'url' => 'https://example.test/article',
+], ['account_ids' => ['101', '101'], 'group_ids' => ['201'], 'media_ids' => []]);
+joomla_domain_check('Joomla article mapper is pure and deterministic',
+    $mapped instanceof $draftClass
+    && $mapped->title === 'Joomla & VediSMM'
+    && $mapped->content === 'Intro text Full text'
+    && $mapped->link === 'https://example.test/article'
+    && $mapped->accountIds === [101]
+    && $mapped->groupIds === [201]);
+
+joomla_domain_finish();
