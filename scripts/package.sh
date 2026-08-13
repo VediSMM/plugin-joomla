@@ -12,6 +12,8 @@ required_files=(
   "vedismm.xml"
   "language/en-GB/plg_system_vedismm.ini"
   "language/ru-RU/plg_system_vedismm.ini"
+  "plugins/system/vedismm/forms/article.xml"
+  "plugins/system/vedismm/src/Service/JoomlaTransport.php"
   "docs/en/guide.md"
   "docs/ru/guide.md"
   "marketplace/en/listing.md"
@@ -50,6 +52,8 @@ printf '%s\n' "$entries" | grep -q '^vedismm.xml$' || fail "archive misses manif
 printf '%s\n' "$entries" | grep -q '^plugins/system/vedismm/vedismm.php$' || fail "archive misses plugin entry"
 printf '%s\n' "$entries" | grep -q '^language/en-GB/plg_system_vedismm.ini$' || fail "archive misses English language"
 printf '%s\n' "$entries" | grep -q '^language/ru-RU/plg_system_vedismm.ini$' || fail "archive misses Russian language"
+printf '%s\n' "$entries" | grep -q '^plugins/system/vedismm/forms/article.xml$' || fail "archive misses explicit article action"
+printf '%s\n' "$entries" | grep -q '^plugins/system/vedismm/src/Service/JoomlaTransport.php$' || fail "archive misses Joomla HTTP transport"
 printf '%s\n' "$entries" | grep -q '^tests/' && fail "archive contains tests"
 printf '%s\n' "$entries" | grep -q '^composer.json$' && fail "archive contains composer.json"
 

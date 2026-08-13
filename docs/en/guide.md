@@ -11,6 +11,11 @@ VediSMM for Joomla is a system plugin that sends administrator-approved articles
 
 ## Workflow
 
+On the Joomla article form, choose **Create a VediSMM draft** under **After
+saving** to send that saved version. The action is one-shot: ordinary saves do
+not contact VediSMM. Joomla's native form token and article edit permission are
+checked again before the configured API transport runs.
+
 The plugin creates a VediSMM draft first. Scheduling and publishing are explicit authenticated administrator actions protected by Joomla ACL and form tokens.
 
 ## Tracking Links

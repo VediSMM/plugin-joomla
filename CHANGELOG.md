@@ -6,6 +6,8 @@
   request mapping with strict Joomla value normalization.
 - Bridge saved parameters into submission and clamp stale source state in
   Joomla's native extension-save event.
+- Add an explicit one-shot article-save action backed by Joomla's native token,
+  ACL, configured HTTP transport, and saved tracking settings.
 - Document per-network attribution and exact `utm_source`/`utm_term`
   precedence in English and Russian.
 - Initialize the independent Joomla plugin repository boundary.

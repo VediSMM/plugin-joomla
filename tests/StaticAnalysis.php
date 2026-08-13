@@ -39,6 +39,12 @@ $englishGuide = (string) file_get_contents($root . '/docs/en/guide.md');
 $russianGuide = (string) file_get_contents($root . '/docs/ru/guide.md');
 $extension = (string) file_get_contents($root . '/plugins/system/vedismm/src/Extension/VediSMM.php');
 $pluginEntry = (string) file_get_contents($root . '/plugins/system/vedismm/vedismm.php');
+$articleForm = is_file($root . '/plugins/system/vedismm/forms/article.xml')
+    ? (string) file_get_contents($root . '/plugins/system/vedismm/forms/article.xml')
+    : '';
+$transport = is_file($root . '/plugins/system/vedismm/src/Service/JoomlaTransport.php')
+    ? (string) file_get_contents($root . '/plugins/system/vedismm/src/Service/JoomlaTransport.php')
+    : '';
 
 $contractChecks = [
     'native shortening radio' => str_contains($form, 'name="shorten_links"') && str_contains($form, 'default="0"'),
@@ -49,6 +55,8 @@ $contractChecks = [
     'strict Joomla value normalization' => str_contains($mapper, "=== '1'"),
     'English tracking translations' => str_contains($englishLanguage, 'PLG_SYSTEM_VEDISMM_SHORTEN_LINKS') && str_contains($englishLanguage, 'PLG_SYSTEM_VEDISMM_ADD_SOURCE'),
     'Russian tracking translations' => str_contains($russianLanguage, 'PLG_SYSTEM_VEDISMM_SHORTEN_LINKS') && str_contains($russianLanguage, 'PLG_SYSTEM_VEDISMM_ADD_SOURCE'),
+    'English native exact UTM help' => str_contains($englishLanguage, 'preserve existing utm_term') && str_contains($englishLanguage, 'preserve it and replace or add one utm_term'),
+    'Russian native exact UTM help' => str_contains($russianLanguage, 'сохранить существующий utm_term') && str_contains($russianLanguage, 'сохранить его и заменить либо добавить один utm_term'),
     'English exact UTM docs' => str_contains($englishGuide, 'utm_source') && str_contains($englishGuide, 'utm_term'),
     'Russian exact UTM docs' => str_contains($russianGuide, 'utm_source') && str_contains($russianGuide, 'utm_term'),
     'no plugin URL rewriting' => !str_contains($mapper, 'go.vedismm.ru'),
@@ -59,6 +67,17 @@ $contractChecks = [
     'native save-time dependency clamp' => str_contains($pluginEntry, 'extends CMSPlugin')
         && str_contains($pluginEntry, 'onExtensionBeforeSave')
         && str_contains($pluginEntry, 'sanitizeParams'),
+    'explicit native article submission control' => str_contains($pluginEntry, 'onContentPrepareForm')
+        && str_contains($articleForm, 'name="submit_action"')
+        && str_contains($articleForm, 'value="draft"'),
+    'native article save invokes configured submission bridge' => str_contains($pluginEntry, 'onContentAfterSave')
+        && str_contains($pluginEntry, 'submitArticle(')
+        && str_contains($pluginEntry, "Session::checkToken('post')")
+        && str_contains($pluginEntry, "authorise('core.edit'")
+        && str_contains($pluginEntry, "get('token'")
+        && str_contains($pluginEntry, "get('api_base_url'"),
+    'production Joomla HTTP transport' => str_contains($transport, 'HttpFactory::getHttp()')
+        && str_contains($transport, '->post('),
 ];
 
 foreach ($contractChecks as $name => $passed) {

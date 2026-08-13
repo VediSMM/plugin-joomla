@@ -44,6 +44,7 @@ $classes = [
     'VediSMM\\Joomla\\Extension\\VediSMM',
     'VediSMM\\Joomla\\Service\\VediSMMGateway',
     'VediSMM\\Joomla\\Service\\SubmissionService',
+    'VediSMM\\Joomla\\Service\\JoomlaTransport',
 ];
 foreach ($classes as $class) {
     joomla_submission_check("{$class} exists", class_exists($class));
@@ -157,7 +158,47 @@ joomla_submission_check('native Joomla plugin save event clamps persisted params
     && str_contains($pluginEntry, "'com_plugins.plugin'"));
 
 if (!class_exists('Joomla\\CMS\\Plugin\\CMSPlugin')) {
-    eval('namespace Joomla\\CMS\\Plugin; class CMSPlugin { protected $params; public function __construct(array $params = []) { $this->params = new class($params) { public function __construct(private array $values) {} public function toArray(): array { return $this->values; } }; } }');
+    eval(<<<'PHP'
+namespace Joomla\CMS\Plugin;
+class CMSPlugin
+{
+    protected $params;
+    public function __construct(array $params = [])
+    {
+        $this->params = new class($params) {
+            public function __construct(private array $values) {}
+            public function toArray(): array { return $this->values; }
+            public function get(string $key, mixed $default = null): mixed { return $this->values[$key] ?? $default; }
+        };
+    }
+    public function getApplication(): object { return $GLOBALS['joomla_test_application']; }
+}
+PHP);
+}
+if (!class_exists('Joomla\\CMS\\Session\\Session')) {
+    eval(<<<'PHP'
+namespace Joomla\CMS\Session;
+final class Session
+{
+    public static bool $valid = true;
+    public static function checkToken(string $method = 'post'): bool { return self::$valid; }
+}
+PHP);
+}
+if (!class_exists('Joomla\\CMS\\Http\\HttpFactory')) {
+    eval(<<<'PHP'
+namespace Joomla\CMS\Http;
+final class HttpFactory
+{
+    public static function getHttp(): object { return $GLOBALS['joomla_test_http']; }
+}
+PHP);
+}
+if (!class_exists('Joomla\\CMS\\Uri\\Uri')) {
+    eval('namespace Joomla\\CMS\\Uri; final class Uri { public static function root(): string { return "https://example.test/"; } }');
+}
+if (!class_exists('Joomla\\Component\\Content\\Site\\Helper\\RouteHelper')) {
+    eval('namespace Joomla\\Component\\Content\\Site\\Helper; final class RouteHelper { public static function getArticleRoute(int $id, int $catid = 0, string $language = "*"): string { return "index.php?option=com_content&view=article&id=" . $id; } }');
 }
 require_once dirname(__DIR__) . '/plugins/system/vedismm/vedismm.php';
 $nativePluginClass = 'PlgSystemVediSMM';
@@ -178,6 +219,93 @@ joomla_submission_check('native Joomla save event clears stale source state befo
         'shorten_links' => false,
         'add_source' => false,
     ]);
+
+$preparedForm = new class {
+    public ?string $loadedFile = null;
+    public function getName(): string { return 'com_content.article'; }
+    public function loadFile(string $path): bool { $this->loadedFile = $path; return is_file($path); }
+};
+$nativePlugin->onContentPrepareForm($preparedForm, []);
+joomla_submission_check('native article form exposes an explicit one-shot submission action',
+    $preparedForm->loadedFile !== null
+    && str_ends_with($preparedForm->loadedFile, '/forms/article.xml')
+    && str_contains((string) file_get_contents($preparedForm->loadedFile), 'name="submit_action"')
+    && str_contains((string) file_get_contents($preparedForm->loadedFile), 'value="draft"'));
+
+$nativeRequests = [];
+$GLOBALS['joomla_test_http'] = new class($nativeRequests) {
+    /** @var array<int,array<string,mixed>> */
+    public array $requests = [];
+    public function __construct(array &$requests) { $this->requests =& $requests; }
+    /** @param array<string,string> $headers */
+    public function post(string $url, string $body, array $headers): object
+    {
+        $this->requests[] = ['url' => $url, 'body' => json_decode($body, true), 'headers' => $headers];
+        return (object) [
+            'code' => 201,
+            'headers' => ['Request-Id' => 'native-draft', 'ETag' => '"native-v1"'],
+            'body' => json_encode(['data' => ['id' => 777, 'status' => 'draft', 'version' => 1]], JSON_THROW_ON_ERROR),
+        ];
+    }
+};
+$testIdentity = new class {
+    public bool $allowed = true;
+    public function authorise(string $action, string $asset): bool { return $this->allowed && $action === 'core.edit'; }
+};
+$GLOBALS['joomla_test_application'] = new class($testIdentity) {
+    /** @var array<int,array{message:string,type:string}> */
+    public array $messages = [];
+    public function __construct(public readonly object $identity) {}
+    public function getIdentity(): object { return $this->identity; }
+    public function get(string $key, mixed $default = null): mixed { return $key === 'secret' ? 'site-secret' : $default; }
+    public function enqueueMessage(mixed $message, string $type = 'message'): void { $this->messages[] = ['message' => (string) $message, 'type' => $type]; }
+};
+$nativeSubmissionPlugin = new $nativePluginClass([
+    'token' => 'native-token',
+    'api_base_url' => 'https://api.example.test/v1',
+    'shorten_links' => '1',
+    'add_source' => '1',
+]);
+$savedArticle = (object) [
+    'id' => 42,
+    'catid' => 7,
+    'language' => '*',
+    'title' => 'Native Joomla article',
+    'introtext' => '<p>Native intro</p>',
+    'fulltext' => '<p>Native full</p>',
+    'version' => 8,
+];
+$nativeSubmissionPlugin->onContentAfterSave('com_content.article', $savedArticle, false, [
+    'vedismm' => ['submit_action' => 'draft'],
+]);
+joomla_submission_check('explicit native article save reaches configured API with saved tracking',
+    count($nativeRequests) === 1
+    && ($nativeRequests[0]['url'] ?? null) === 'https://api.example.test/v1/posts'
+    && ($nativeRequests[0]['headers']['Authorization'] ?? null) === 'Bearer native-token'
+    && ($nativeRequests[0]['body']['title'] ?? null) === 'Native Joomla article'
+    && ($nativeRequests[0]['body']['link'] ?? null) === 'https://example.test/index.php?option=com_content&view=article&id=42'
+    && ($nativeRequests[0]['body']['options']['tracking'] ?? null) === ['shorten_links' => true, 'add_source' => true]
+    && !array_key_exists('shorten_links', $nativeRequests[0]['body'] ?? [])
+    && !array_key_exists('add_source', $nativeRequests[0]['body'] ?? []),
+    $nativeRequests[0] ?? null);
+
+$nativeSubmissionPlugin->onContentAfterSave('com_content.article', $savedArticle, false, [
+    'vedismm' => ['submit_action' => ''],
+]);
+joomla_submission_check('ordinary Joomla article saves do not create duplicate drafts', count($nativeRequests) === 1);
+
+\Joomla\CMS\Session\Session::$valid = false;
+$nativeSubmissionPlugin->onContentAfterSave('com_content.article', $savedArticle, false, [
+    'vedismm' => ['submit_action' => 'draft'],
+]);
+joomla_submission_check('native Joomla token rejects forged explicit submissions', count($nativeRequests) === 1);
+\Joomla\CMS\Session\Session::$valid = true;
+$testIdentity->allowed = false;
+$nativeSubmissionPlugin->onContentAfterSave('com_content.article', $savedArticle, false, [
+    'vedismm' => ['submit_action' => 'draft'],
+]);
+joomla_submission_check('native Joomla article ACL rejects unauthorized submissions', count($nativeRequests) === 1);
+$testIdentity->allowed = true;
 
 $calls = [];
 $scheduled = $service->submit($article, $targets, $context + ['action' => 'schedule', 'scheduled_at' => '2026-08-01T12:30:00+03:00']);
