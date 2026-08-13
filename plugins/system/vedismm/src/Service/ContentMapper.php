@@ -8,8 +8,8 @@ use VediSMM\Joomla\Domain\DraftInput;
 
 final class ContentMapper
 {
-    /** @param array<string,mixed> $article @param array<string,array<int,mixed>> $targets */
-    public static function fromArticle(array $article, array $targets): DraftInput
+    /** @param array<string,mixed> $article @param array<string,array<int,mixed>> $targets @param array<string,mixed> $tracking */
+    public static function fromArticle(array $article, array $targets, array $tracking = []): DraftInput
     {
         return new DraftInput(
             (string) ($article['title'] ?? ''),
@@ -17,7 +17,14 @@ final class ContentMapper
             is_string($article['url'] ?? null) ? $article['url'] : null,
             $targets['account_ids'] ?? [],
             $targets['group_ids'] ?? [],
-            $targets['media_ids'] ?? []
+            $targets['media_ids'] ?? [],
+            self::enabled($tracking['shorten_links'] ?? false),
+            self::enabled($tracking['add_source'] ?? false)
         );
+    }
+
+    private static function enabled(mixed $value): bool
+    {
+        return $value === true || $value === 1 || $value === '1';
     }
 }

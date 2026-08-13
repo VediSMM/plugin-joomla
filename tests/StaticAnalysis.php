@@ -28,4 +28,35 @@ foreach ($files as $file) {
         exit(1);
     }
 }
+
+$form = (string) file_get_contents($root . '/plugins/system/vedismm/forms/config.xml');
+$manifest = (string) file_get_contents($root . '/vedismm.xml');
+$draftInput = (string) file_get_contents($root . '/plugins/system/vedismm/src/Domain/DraftInput.php');
+$mapper = (string) file_get_contents($root . '/plugins/system/vedismm/src/Service/ContentMapper.php');
+$englishLanguage = (string) file_get_contents($root . '/language/en-GB/plg_system_vedismm.ini');
+$russianLanguage = (string) file_get_contents($root . '/language/ru-RU/plg_system_vedismm.ini');
+$englishGuide = (string) file_get_contents($root . '/docs/en/guide.md');
+$russianGuide = (string) file_get_contents($root . '/docs/ru/guide.md');
+
+$contractChecks = [
+    'native shortening radio' => str_contains($form, 'name="shorten_links"') && str_contains($form, 'default="0"'),
+    'native source radio' => str_contains($form, 'name="add_source"') && str_contains($form, 'showon="shorten_links:1"'),
+    'installed plugin manifest exposes tracking settings' => str_contains($manifest, 'name="shorten_links"') && str_contains($manifest, 'name="add_source"'),
+    'installed plugin manifest registers translations' => str_contains($manifest, '<languages folder="language">'),
+    'nested tracking shape' => str_contains($draftInput, "'tracking'"),
+    'strict Joomla value normalization' => str_contains($mapper, "=== '1'"),
+    'English tracking translations' => str_contains($englishLanguage, 'PLG_SYSTEM_VEDISMM_SHORTEN_LINKS') && str_contains($englishLanguage, 'PLG_SYSTEM_VEDISMM_ADD_SOURCE'),
+    'Russian tracking translations' => str_contains($russianLanguage, 'PLG_SYSTEM_VEDISMM_SHORTEN_LINKS') && str_contains($russianLanguage, 'PLG_SYSTEM_VEDISMM_ADD_SOURCE'),
+    'English exact UTM docs' => str_contains($englishGuide, 'utm_source') && str_contains($englishGuide, 'utm_term'),
+    'Russian exact UTM docs' => str_contains($russianGuide, 'utm_source') && str_contains($russianGuide, 'utm_term'),
+    'no plugin URL rewriting' => !str_contains($mapper, 'go.vedismm.ru'),
+    'no generated-link state' => !str_contains($form . $draftInput . $mapper, 'generated_link'),
+];
+
+foreach ($contractChecks as $name => $passed) {
+    if (!$passed) {
+        echo "Static contract check failed: {$name}\n";
+        exit(1);
+    }
+}
 echo 'Static analysis checked ' . count($files) . " PHP files.\n";

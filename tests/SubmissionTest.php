@@ -72,7 +72,12 @@ $transport = static function (array $request) use (&$calls): array {
 $service = new $serviceClass(new $gatewayClass('secret-token', $transport), 'install-abc');
 $article = ['id' => 42, 'title' => 'Title', 'introtext' => '<p>Intro</p>', 'fulltext' => '<p>Full</p>', 'url' => 'https://example.test/a'];
 $targets = ['account_ids' => ['101'], 'group_ids' => ['201'], 'media_ids' => []];
-$context = ['can_edit' => true, 'form_token_valid' => true, 'revision' => 7];
+$context = [
+    'can_edit' => true,
+    'form_token_valid' => true,
+    'revision' => 7,
+    'tracking' => ['shorten_links' => '1', 'add_source' => '1'],
+];
 
 $draft = $service->submit($article, $targets, $context + ['action' => 'draft']);
 joomla_submission_check('draft sends normalized body with stable key',
@@ -80,7 +85,27 @@ joomla_submission_check('draft sends normalized body with stable key',
     && $draft['status'] === 'draft'
     && $calls[0]['headers']['Authorization'] === 'Bearer secret-token'
     && $calls[0]['headers']['Idempotency-Key'] === 'cms:install-abc:article:42:7:draft'
-    && $calls[0]['body']['account_ids'] === [101]);
+    && $calls[0]['body'] === [
+        'title' => 'Title',
+        'content' => 'Intro Full',
+        'link' => 'https://example.test/a',
+        'account_ids' => [101],
+        'group_ids' => [201],
+        'media_ids' => [],
+        'options' => [
+            'tracking' => [
+                'shorten_links' => true,
+                'add_source' => true,
+            ],
+        ],
+    ],
+    $calls[0] ?? null);
+joomla_submission_check('gateway keeps tracking nested and source URLs unchanged',
+    !array_key_exists('shorten_links', $calls[0]['body'])
+    && !array_key_exists('add_source', $calls[0]['body'])
+    && $calls[0]['body']['link'] === 'https://example.test/a'
+    && $calls[0]['body']['content'] === 'Intro Full',
+    $calls[0]['body'] ?? null);
 
 $calls = [];
 $scheduled = $service->submit($article, $targets, $context + ['action' => 'schedule', 'scheduled_at' => '2026-08-01T12:30:00+03:00']);

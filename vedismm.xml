@@ -9,9 +9,29 @@
     <folder>plugins/system/vedismm/src</folder>
     <folder>plugins/system/vedismm/forms</folder>
   </files>
+  <languages folder="language">
+    <language tag="en-GB">en-GB/plg_system_vedismm.ini</language>
+    <language tag="ru-RU">ru-RU/plg_system_vedismm.ini</language>
+  </languages>
   <config>
     <fields name="params" addfieldprefix="Joomla\Component\Config\Administrator\Field">
-      <fieldset name="basic" />
+      <fieldset name="basic">
+        <field name="token" type="password" label="PLG_SYSTEM_VEDISMM_TOKEN" autocomplete="off" filter="raw" />
+        <field name="remove_token" type="radio" label="PLG_SYSTEM_VEDISMM_REMOVE_TOKEN" default="0">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+      </fieldset>
+      <fieldset name="tracking" label="PLG_SYSTEM_VEDISMM_TRACKING">
+        <field name="shorten_links" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_SYSTEM_VEDISMM_SHORTEN_LINKS" description="PLG_SYSTEM_VEDISMM_SHORTEN_LINKS_DESC" default="0" filter="integer">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+        <field name="add_source" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_SYSTEM_VEDISMM_ADD_SOURCE" description="PLG_SYSTEM_VEDISMM_ADD_SOURCE_DESC" default="0" filter="integer" showon="shorten_links:1">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+      </fieldset>
     </fields>
   </config>
 </extension>

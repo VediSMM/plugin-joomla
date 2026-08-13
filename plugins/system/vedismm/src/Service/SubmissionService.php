@@ -26,7 +26,8 @@ final class SubmissionService
         $entityId = (int) ($article['id'] ?? 0);
         $revision = (int) ($context['revision'] ?? 1);
         $action = (string) ($context['action'] ?? 'draft');
-        $draft = ContentMapper::fromArticle($article, $targets);
+        $tracking = is_array($context['tracking'] ?? null) ? $context['tracking'] : [];
+        $draft = ContentMapper::fromArticle($article, $targets, $tracking);
         $draftKey = Idempotency::forAction($this->installationId, 'article', $entityId, $revision, 'draft');
         $draftResponse = $this->gateway->createDraft($draft, $draftKey);
         $draftData = is_array($draftResponse['body']['data'] ?? null) ? $draftResponse['body']['data'] : [];

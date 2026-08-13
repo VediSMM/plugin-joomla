@@ -12,3 +12,19 @@ VediSMM for Joomla is a system plugin that sends administrator-approved articles
 ## Workflow
 
 The plugin creates a VediSMM draft first. Scheduling and publishing are explicit authenticated administrator actions protected by Joomla ACL and form tokens.
+
+## Tracking Links
+
+The plugin parameters include Joomla switcher controls for **Shorten links**
+and **Add network source**. Both default to off. Joomla displays the source
+control only while shortening is enabled, and the request mapping always
+forces source attribution off when shortening is off. Values are sent only
+under `options.tracking`; the plugin neither rewrites article URLs nor stores
+generated-link state.
+
+VediSMM creates a separate short link for each target network. With source
+attribution enabled, if a non-empty `utm_source` is absent, VediSMM adds
+`utm_source=<network>` and preserves an existing `utm_term`. If `utm_source`
+exists, VediSMM preserves it and replaces every existing `utm_term` (or adds
+one) with exactly one `utm_term=<network>`. Other query parameters, encoded
+values, their order, and the fragment remain unchanged.
