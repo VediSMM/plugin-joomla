@@ -21,6 +21,9 @@ control only while shortening is enabled, and the request mapping always
 forces source attribution off when shortening is off. Values are sent only
 under `options.tracking`; the plugin neither rewrites article URLs nor stores
 generated-link state.
+The native extension-save event also clears a previously saved source value
+when shortening is turned off, and submissions read the resulting plugin
+parameters directly.
 
 VediSMM creates a separate short link for each target network. With source
 attribution enabled, if a non-empty `utm_source` is absent, VediSMM adds

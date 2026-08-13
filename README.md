@@ -20,6 +20,10 @@ shortening is enabled; disabling shortening forces source attribution off. The
 plugin sends original content and URLs unchanged and stores no generated-link
 state.
 
+Saved plugin parameters are the submission source of truth. Joomla's native
+extension-save event normalizes them to `0`/`1` and clears `add_source` whenever
+shortening is off, so a hidden stale value cannot reactivate later.
+
 When source attribution is enabled, VediSMM uses each target network key. If a
 non-empty `utm_source` is absent, it adds `utm_source=<network>` and preserves
 any existing `utm_term`. If `utm_source` exists, it is preserved and all

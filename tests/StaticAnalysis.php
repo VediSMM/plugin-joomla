@@ -37,6 +37,8 @@ $englishLanguage = (string) file_get_contents($root . '/language/en-GB/plg_syste
 $russianLanguage = (string) file_get_contents($root . '/language/ru-RU/plg_system_vedismm.ini');
 $englishGuide = (string) file_get_contents($root . '/docs/en/guide.md');
 $russianGuide = (string) file_get_contents($root . '/docs/ru/guide.md');
+$extension = (string) file_get_contents($root . '/plugins/system/vedismm/src/Extension/VediSMM.php');
+$pluginEntry = (string) file_get_contents($root . '/plugins/system/vedismm/vedismm.php');
 
 $contractChecks = [
     'native shortening radio' => str_contains($form, 'name="shorten_links"') && str_contains($form, 'default="0"'),
@@ -51,6 +53,12 @@ $contractChecks = [
     'Russian exact UTM docs' => str_contains($russianGuide, 'utm_source') && str_contains($russianGuide, 'utm_term'),
     'no plugin URL rewriting' => !str_contains($mapper, 'go.vedismm.ru'),
     'no generated-link state' => !str_contains($form . $draftInput . $mapper, 'generated_link'),
+    'saved params bridge to submission' => str_contains($extension, 'trackingOptions')
+        && str_contains($extension, 'submitArticle')
+        && str_contains($extension, "\$context['tracking']"),
+    'native save-time dependency clamp' => str_contains($pluginEntry, 'extends CMSPlugin')
+        && str_contains($pluginEntry, 'onExtensionBeforeSave')
+        && str_contains($pluginEntry, 'sanitizeParams'),
 ];
 
 foreach ($contractChecks as $name => $passed) {

@@ -107,6 +107,78 @@ joomla_submission_check('gateway keeps tracking nested and source URLs unchanged
     && $calls[0]['body']['content'] === 'Intro Full',
     $calls[0]['body'] ?? null);
 
+$extensionClass = 'VediSMM\\Joomla\\Extension\\VediSMM';
+$calls = [];
+$extension = new $extensionClass(['shorten_links' => '1', 'add_source' => '1']);
+$extension->submitArticle($service, $article, $targets, [
+    'can_edit' => true,
+    'form_token_valid' => true,
+    'revision' => 7,
+    'action' => 'draft',
+]);
+joomla_submission_check('saved Joomla plugin params bridge into the real submission context',
+    ($calls[0]['body']['options']['tracking'] ?? null) === [
+        'shorten_links' => true,
+        'add_source' => true,
+    ]);
+
+$calls = [];
+$staleExtension = new $extensionClass(['shorten_links' => '0', 'add_source' => '1']);
+$staleExtension->submitArticle($service, $article, $targets, [
+    'can_edit' => true,
+    'form_token_valid' => true,
+    'revision' => 7,
+    'action' => 'draft',
+    'tracking' => ['shorten_links' => true, 'add_source' => true],
+]);
+joomla_submission_check('saved Joomla params override stale caller state and clamp source attribution',
+    $staleExtension->trackingOptions() === ['shorten_links' => false, 'add_source' => false]
+    && ($calls[0]['body']['options']['tracking'] ?? null) === [
+        'shorten_links' => false,
+        'add_source' => false,
+    ]);
+
+joomla_submission_check('Joomla save normalization stores explicit dependent integers',
+    $extensionClass::sanitizeParams(['shorten_links' => '0', 'add_source' => '1', 'token' => 'keep']) === [
+        'shorten_links' => 0,
+        'add_source' => 0,
+        'token' => 'keep',
+    ]
+    && $extensionClass::sanitizeParams(['shorten_links' => '1', 'add_source' => 1]) === [
+        'shorten_links' => 1,
+        'add_source' => 1,
+    ]);
+
+$pluginEntry = (string) file_get_contents(dirname(__DIR__) . '/plugins/system/vedismm/vedismm.php');
+joomla_submission_check('native Joomla plugin save event clamps persisted params',
+    str_contains($pluginEntry, 'extends CMSPlugin')
+    && str_contains($pluginEntry, 'onExtensionBeforeSave')
+    && str_contains($pluginEntry, 'sanitizeParams')
+    && str_contains($pluginEntry, "'com_plugins.plugin'"));
+
+if (!class_exists('Joomla\\CMS\\Plugin\\CMSPlugin')) {
+    eval('namespace Joomla\\CMS\\Plugin; class CMSPlugin { protected $params; public function __construct(array $params = []) { $this->params = new class($params) { public function __construct(private array $values) {} public function toArray(): array { return $this->values; } }; } }');
+}
+require_once dirname(__DIR__) . '/plugins/system/vedismm/vedismm.php';
+$nativePluginClass = 'PlgSystemVediSMM';
+$nativePlugin = new $nativePluginClass(['shorten_links' => '0', 'add_source' => '1']);
+$extensionRow = (object) [
+    'folder' => 'system',
+    'element' => 'vedismm',
+    'params' => json_encode(['shorten_links' => '0', 'add_source' => '1', 'token' => 'keep'], JSON_THROW_ON_ERROR),
+];
+$nativePlugin->onExtensionBeforeSave('com_plugins.plugin', $extensionRow, false);
+joomla_submission_check('native Joomla save event clears stale source state before persistence',
+    json_decode((string) $extensionRow->params, true, 512, JSON_THROW_ON_ERROR) === [
+        'shorten_links' => 0,
+        'add_source' => 0,
+        'token' => 'keep',
+    ]
+    && $nativePlugin->getTrackingOptions() === [
+        'shorten_links' => false,
+        'add_source' => false,
+    ]);
+
 $calls = [];
 $scheduled = $service->submit($article, $targets, $context + ['action' => 'schedule', 'scheduled_at' => '2026-08-01T12:30:00+03:00']);
 joomla_submission_check('schedule uses Joomla token-guarded draft ETag',
