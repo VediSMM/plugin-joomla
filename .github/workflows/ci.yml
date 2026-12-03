@@ -14,5 +14,6 @@ jobs:
           php-version: "8.4"
       - run: composer validate --strict
       - run: composer test
+      - run: php tests/ApiProblemTest.php
       - run: composer phpstan
       - run: bash scripts/package.sh --check

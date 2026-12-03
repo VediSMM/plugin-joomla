@@ -2,7 +2,7 @@
 <extension type="plugin" group="system" method="upgrade">
   <name>PLG_SYSTEM_VEDISMM</name>
   <author>VediSMM</author>
-  <version>1.1.0</version>
+  <version>1.2.0</version>
   <description>Send Joomla articles to VediSMM as explicit drafts, scheduled posts, or publish jobs.</description>
   <files>
     <filename plugin="vedismm">plugins/system/vedismm/vedismm.php</filename>

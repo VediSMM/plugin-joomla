@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace VediSMM\Joomla\Service;
 
 use Joomla\CMS\Http\HttpFactory;
-use RuntimeException;
 
 final class JoomlaTransport
 {
@@ -25,9 +24,6 @@ final class JoomlaTransport
             $headers,
         );
         $status = (int) ($response->code ?? 0);
-        if ($status < 200 || $status >= 300) {
-            throw new RuntimeException('vedismm_http_error_' . $status);
-        }
 
         $decoded = json_decode((string) ($response->body ?? ''), true);
 

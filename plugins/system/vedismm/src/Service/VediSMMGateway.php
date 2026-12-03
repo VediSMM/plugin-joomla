@@ -52,9 +52,33 @@ final class VediSMMGateway
             throw new RuntimeException('vedismm_api_error: ' . $redacted, 0, $exception);
         }
 
+        self::requireSuccess($response);
+
         return [
             'headers' => is_array($response['headers'] ?? null) ? $response['headers'] : [],
             'body' => is_array($response['body'] ?? null) ? $response['body'] : [],
         ];
+    }
+
+    /** @param array<string,mixed> $response */
+    private static function requireSuccess(array $response): void
+    {
+        $body = is_array($response['body'] ?? null) ? $response['body'] : [];
+        $status = (int) ($response['status'] ?? $body['status'] ?? 200);
+        if ($status >= 200 && $status < 300) {
+            return;
+        }
+
+        $message = match (true) {
+            ($body['code'] ?? null) === 'inactive_account' =>
+                'VediSMM requires attention for a connected social account. Check or reconnect it at https://vedismm.ru/app/accounts.',
+            $status === 401 => 'VediSMM rejected the API token. Update it in the integration settings.',
+            $status === 403 => 'VediSMM denied the operation. Check the API token permissions.',
+            ($body['code'] ?? null) === 'provider_unavailable' =>
+                'VediSMM could not reach the social network. It is temporarily unavailable.',
+            default => "VediSMM rejected the request (HTTP {$status}).",
+        };
+
+        throw new RuntimeException($message, $status);
     }
 }
