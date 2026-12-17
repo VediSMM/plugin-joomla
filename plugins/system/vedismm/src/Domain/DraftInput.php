@@ -27,7 +27,8 @@ final readonly class DraftInput
         array $groupIds,
         array $mediaIds,
         bool $shortenLinks = false,
-        bool $addSource = false
+        bool $addSource = false,
+        public bool $vkMessageButton = false
     )
     {
         $this->title = Normalizer::title($title);
@@ -40,7 +41,7 @@ final readonly class DraftInput
         $this->addSource = $shortenLinks && $addSource;
     }
 
-    /** @return array{title:string,content:string,link:?string,account_ids:array<int,int>,group_ids:array<int,int>,media_ids:array<int,int>,options:array{tracking:array{shorten_links:bool,add_source:bool}}} */
+    /** @return array{title:string,content:string,link:?string,account_ids:array<int,int>,group_ids:array<int,int>,media_ids:array<int,int>,vk_message_button?:bool,options:array{tracking:array{shorten_links:bool,add_source:bool}}} */
     public function toArray(): array
     {
         return [
@@ -50,6 +51,7 @@ final readonly class DraftInput
             'account_ids' => $this->accountIds,
             'group_ids' => $this->groupIds,
             'media_ids' => $this->mediaIds,
+            ...($this->vkMessageButton ? ['vk_message_button' => true] : []),
             'options' => [
                 'tracking' => [
                     'shorten_links' => $this->shortenLinks,

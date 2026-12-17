@@ -27,12 +27,13 @@ final class VediSMM
         return $trimmed === '' ? $existing : $trimmed;
     }
 
-    /** @return array{shorten_links: bool, add_source: bool} */
+    /** @return array{shorten_links: bool, add_source: bool, vk_message_button?: bool} */
     public function trackingOptions(): array
     {
         $shortenLinks = self::enabled($this->params['shorten_links'] ?? false);
 
         return [
+            ...(self::enabled($this->params['vk_message_button'] ?? false) ? ['vk_message_button' => true] : []),
             'shorten_links' => $shortenLinks,
             'add_source' => $shortenLinks && self::enabled($this->params['add_source'] ?? false),
         ];
@@ -55,6 +56,9 @@ final class VediSMM
     public static function sanitizeParams(array $params): array
     {
         $shortenLinks = self::enabled($params['shorten_links'] ?? false);
+        if (array_key_exists('vk_message_button', $params)) {
+            $params['vk_message_button'] = (int) self::enabled($params['vk_message_button']);
+        }
         $params['shorten_links'] = (int) $shortenLinks;
         $params['add_source'] = (int) ($shortenLinks && self::enabled($params['add_source'] ?? false));
 
