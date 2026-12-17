@@ -1,6 +1,6 @@
 # VediSMM for Joomla
 
-Version 1.3.0. Create drafts from saved content. Ordinary saves send nothing. Select networks and publishing time in VediSMM.
+Version 1.4.0. Create drafts from saved content. Ordinary saves send nothing. Select networks and publishing time in VediSMM.
 
 ## Connect
 
@@ -23,3 +23,7 @@ After confirmation, choose **Open draft**. If confirmation is missing, check you
 Both options default to off. Enable **Shorten links** in plugin settings for separate links per network. This enables **Add network source**. An empty or missing `utm_source` receives the network name while `utm_term` is preserved. If `utm_source` is already set, VediSMM keeps it and replaces any existing `utm_term` values with one network name.
 
 [Accounts](https://vedismm.ru/app/accounts) · [Calendar](https://vedismm.ru/app/calendar) · [Import CSV](https://vedismm.ru/app/calendar/import)
+
+## VK “Message community” button
+
+Opt in when creating a draft. Choose a VK ID community with messages enabled and add 1–10 photos to the draft in VediSMM. The button opens the chat of the publishing community. The top-level `vk_message_button` flag is off by default and independent of link tracking. Check the VK preview before publishing.

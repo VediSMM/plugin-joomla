@@ -28,7 +28,8 @@ final class SubmissionService
         $action = (string) ($context['action'] ?? 'draft');
         $tracking = is_array($context['tracking'] ?? null) ? $context['tracking'] : [];
         $draft = ContentMapper::fromArticle($article, $targets, $tracking);
-        $draftKey = Idempotency::forAction($this->installationId, 'article', $entityId, $revision, 'draft');
+        $draftKey = Idempotency::forAction($this->installationId, 'article', $entityId, $revision, 'draft')
+            . ($draft->vkMessageButton ? ':vk-message' : '');
         $draftResponse = $this->gateway->createDraft($draft, $draftKey);
         $draftData = is_array($draftResponse['body']['data'] ?? null) ? $draftResponse['body']['data'] : [];
         $postId = filter_var($draftData['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

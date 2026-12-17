@@ -123,4 +123,11 @@ $mappedDependent = $mapperClass::fromArticle([], [], [
 joomla_domain_check('Joomla mapper forces source off without shortening',
     $mappedDependent->toArray()['options']['tracking']['add_source'] === false);
 
+$buttonDraft = $mapperClass::fromArticle([], [], ['vk_message_button' => '1'])->toArray();
+$plainDraft = $mapperClass::fromArticle([], [], ['vk_message_button' => '0'])->toArray();
+joomla_domain_check('VK community button is opt-in, top-level and independent of link tracking',
+    ($buttonDraft['vk_message_button'] ?? false) === true && !isset($plainDraft['vk_message_button'])
+    && !isset($buttonDraft['options']['tracking']['vk_message_button'])
+    && $buttonDraft['options'] === $plainDraft['options']);
+
 joomla_domain_finish();

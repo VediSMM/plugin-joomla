@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 - 2026-12-17
+
+- Add an optional VK community message button to new drafts.
+
 ## [1.3.0] - 2026-12-17
 
 - Install files at the plugin root, protect the token field and keep the site secret out of API requests.

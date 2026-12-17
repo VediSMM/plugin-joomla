@@ -154,7 +154,7 @@ if (class_exists(CMSPlugin::class)) {
             }
         }
 
-        /** @return array{shorten_links: bool, add_source: bool} */
+        /** @return array{shorten_links: bool, add_source: bool, vk_message_button?: bool} */
         public function getTrackingOptions(): array
         {
             $params = isset($this->params) && is_object($this->params) && method_exists($this->params, 'toArray')
