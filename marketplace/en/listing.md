@@ -1,11 +1,7 @@
 # VediSMM for Joomla
 
-Send Joomla articles to VediSMM as drafts, scheduled posts, or explicit publish jobs.
+Version 1.3.0. Create drafts from saved content. Ordinary saves send nothing. Select networks and publishing time in VediSMM.
 
-This system plugin requires a VediSMM account and sends server-side requests to `https://vedismm.ru/api/v1`. It stores the API token in plugin parameters, keeps the token hidden on later form renders, checks Joomla ACL and form tokens, and uses stable idempotency keys to avoid duplicate drafts.
+Edit an article in the administrator panel. In the **VediSMM** tab set **After saving** to **Create draft in VediSMM** and save. This applies once and requires permission to edit the article.
 
-Highlights:
-
-- Default action creates a draft only.
-- Schedule and publish are explicit administrator actions.
-- English and Russian documentation and language files included.
+Requires a VediSMM account. The token is stored in Joomla plugin parameters. Requests go to `https://vedismm.ru/api/v1`.

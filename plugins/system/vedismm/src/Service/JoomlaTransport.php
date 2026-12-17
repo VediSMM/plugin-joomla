@@ -18,7 +18,7 @@ final class JoomlaTransport
         $path = '/' . ltrim((string) ($request['path'] ?? ''), '/');
         $body = is_array($request['body'] ?? null) ? $request['body'] : [];
         $headers = is_array($request['headers'] ?? null) ? $request['headers'] : [];
-        $response = HttpFactory::getHttp()->post(
+        $response = HttpFactory::getHttp(['follow_location' => false, 'timeout' => 15])->post(
             rtrim($this->baseUrl, '/') . $path,
             json_encode($body, JSON_THROW_ON_ERROR),
             $headers,

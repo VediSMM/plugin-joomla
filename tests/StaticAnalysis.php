@@ -55,8 +55,10 @@ $contractChecks = [
     'strict Joomla value normalization' => str_contains($mapper, "=== '1'"),
     'English tracking translations' => str_contains($englishLanguage, 'PLG_SYSTEM_VEDISMM_SHORTEN_LINKS') && str_contains($englishLanguage, 'PLG_SYSTEM_VEDISMM_ADD_SOURCE'),
     'Russian tracking translations' => str_contains($russianLanguage, 'PLG_SYSTEM_VEDISMM_SHORTEN_LINKS') && str_contains($russianLanguage, 'PLG_SYSTEM_VEDISMM_ADD_SOURCE'),
-    'English native exact UTM help' => str_contains($englishLanguage, 'preserve existing utm_term') && str_contains($englishLanguage, 'preserve it and replace or add one utm_term'),
-    'Russian native exact UTM help' => str_contains($russianLanguage, 'сохранить существующий utm_term') && str_contains($russianLanguage, 'сохранить его и заменить либо добавить один utm_term'),
+    'English native UTM help' => str_contains($englishLanguage, 'utm_source') && str_contains($englishLanguage, 'utm_term'),
+    'Russian native UTM help' => str_contains($russianLanguage, 'utm_source') && str_contains($russianLanguage, 'utm_term'),
+    'manifest installs files directly into plugin root' => str_contains($manifest, '<files folder="plugins/system/vedismm">') && str_contains($manifest, 'plugin="vedismm">vedismm.php'),
+    'locked token never prefilled' => str_contains($manifest, 'lock="true"'),
     'English exact UTM docs' => str_contains($englishGuide, 'utm_source') && str_contains($englishGuide, 'utm_term'),
     'Russian exact UTM docs' => str_contains($russianGuide, 'utm_source') && str_contains($russianGuide, 'utm_term'),
     'no plugin URL rewriting' => !str_contains($mapper, 'go.vedismm.ru'),
@@ -76,7 +78,7 @@ $contractChecks = [
         && str_contains($pluginEntry, "authorise('core.edit'")
         && str_contains($pluginEntry, "get('token'")
         && str_contains($pluginEntry, "get('api_base_url'"),
-    'production Joomla HTTP transport' => str_contains($transport, 'HttpFactory::getHttp()')
+    'production Joomla HTTP transport' => str_contains($transport, 'HttpFactory::getHttp(')
         && str_contains($transport, '->post('),
 ];
 

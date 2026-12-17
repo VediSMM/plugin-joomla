@@ -40,11 +40,13 @@ rm -f "$ZIP_PATH"
 mkdir -p "$BUILD_DIR" "$DIST_DIR"
 cp "$ROOT/vedismm.xml" "$BUILD_DIR/vedismm.xml"
 cp -R "$ROOT/plugins" "$BUILD_DIR/plugins"
+cp "$ROOT/LICENSE" "$ROOT/README.md" "$ROOT/README.ru.md" "$BUILD_DIR/"
+cp -R "$ROOT/docs" "$ROOT/media" "$BUILD_DIR/"
 cp -R "$ROOT/language" "$BUILD_DIR/language"
 
 (
   cd "$BUILD_DIR"
-  find vedismm.xml plugins language -type f | sort | zip -X -q "$TMP_ZIP" -@
+  find vedismm.xml plugins language media docs LICENSE README*.md -type f ! -name '._*' ! -name '.DS_Store'  | sort | zip -X -q "$TMP_ZIP" -@
 )
 
 entries="$(zipinfo -1 "$TMP_ZIP")"
@@ -57,5 +59,8 @@ printf '%s\n' "$entries" | grep -q '^plugins/system/vedismm/src/Service/JoomlaTr
 printf '%s\n' "$entries" | grep -q '^tests/' && fail "archive contains tests"
 printf '%s\n' "$entries" | grep -q '^composer.json$' && fail "archive contains composer.json"
 
+for entry in media/vedi.png docs/{en,ru}/guide.md language/{en-GB,ru-RU}/plg_system_vedismm.sys.ini; do
+  grep -Fxq "$entry" <<< "$entries" || fail "archive misses $entry"
+done
 mv "$TMP_ZIP" "$ZIP_PATH"
 printf 'Built %s\n' "$ZIP_PATH"

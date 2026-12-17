@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.0] - 2026-12-17
+
+- Install files at the plugin root, protect the token field and keep the site secret out of API requests.
+- Localize draft controls and safe feedback, link to confirmed drafts and update installation instructions.
+
 ## [1.2.0] - 2026-12-03
 
 - Link to the VediSMM calendar, CSV import and connected accounts in the CMS documentation.

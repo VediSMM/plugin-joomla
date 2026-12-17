@@ -2,23 +2,29 @@
 <extension type="plugin" group="system" method="upgrade">
   <name>PLG_SYSTEM_VEDISMM</name>
   <author>VediSMM</author>
-  <version>1.2.0</version>
-  <description>Send Joomla articles to VediSMM as explicit drafts, scheduled posts, or publish jobs.</description>
-  <files>
-    <filename plugin="vedismm">plugins/system/vedismm/vedismm.php</filename>
-    <folder>plugins/system/vedismm/src</folder>
-    <folder>plugins/system/vedismm/forms</folder>
+  <version>1.3.0</version>
+  <description>PLG_SYSTEM_VEDISMM_DESCRIPTION</description>
+  <files folder="plugins/system/vedismm">
+    <filename plugin="vedismm">vedismm.php</filename>
+    <folder>src</folder>
+    <folder>forms</folder>
   </files>
+  <media destination="plg_system_vedismm" folder="media">
+    <filename>vedi.png</filename>
+  </media>
   <languages folder="language">
+    <language tag="en-GB">en-GB/plg_system_vedismm.sys.ini</language>
+    <language tag="ru-RU">ru-RU/plg_system_vedismm.sys.ini</language>
     <language tag="en-GB">en-GB/plg_system_vedismm.ini</language>
     <language tag="ru-RU">ru-RU/plg_system_vedismm.ini</language>
   </languages>
   <config>
     <fields name="params" addfieldprefix="Joomla\Component\Config\Administrator\Field">
       <fieldset name="basic">
-        <field name="token" type="password" label="PLG_SYSTEM_VEDISMM_TOKEN" autocomplete="off" filter="raw" />
-        <field name="api_base_url" type="url" label="PLG_SYSTEM_VEDISMM_API_BASE_URL" default="https://vedismm.ru/api/v1" filter="url" />
-        <field name="remove_token" type="radio" label="PLG_SYSTEM_VEDISMM_REMOVE_TOKEN" default="0">
+        <field name="connect" type="note" description="PLG_SYSTEM_VEDISMM_CONNECT" />
+        <field name="token" type="password" label="PLG_SYSTEM_VEDISMM_TOKEN" description="PLG_SYSTEM_VEDISMM_TOKEN_DESC" autocomplete="new-password" maxlength="1024" lock="true" filter="raw" />
+        <field name="api_base_url" type="url" label="PLG_SYSTEM_VEDISMM_API_BASE_URL" description="PLG_SYSTEM_VEDISMM_API_BASE_URL_DESC" default="https://vedismm.ru/api/v1" filter="url" />
+        <field name="remove_token" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_SYSTEM_VEDISMM_REMOVE_TOKEN" default="0">
           <option value="0">JNO</option>
           <option value="1">JYES</option>
         </field>

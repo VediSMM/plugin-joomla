@@ -200,6 +200,19 @@ if (!class_exists('Joomla\\CMS\\Uri\\Uri')) {
 if (!class_exists('Joomla\\Component\\Content\\Site\\Helper\\RouteHelper')) {
     eval('namespace Joomla\\Component\\Content\\Site\\Helper; final class RouteHelper { public static function getArticleRoute(int $id, int $catid = 0, string $language = "*"): string { return "index.php?option=com_content&view=article&id=" . $id; } }');
 }
+define('_JEXEC',1);
+eval(<<<'PHP'
+namespace Joomla\CMS\Language;
+final class Text
+{
+    public static function _(string $key): string
+    {
+        $labels = parse_ini_file(dirname(__DIR__) . '/language/ru-RU/plg_system_vedismm.ini', false, INI_SCANNER_RAW);
+        return $labels[$key] ?? $key;
+    }
+    public static function sprintf(string $key, mixed $arg): string { return sprintf(self::_($key), $arg); }
+}
+PHP);
 require_once dirname(__DIR__) . '/plugins/system/vedismm/vedismm.php';
 $nativePluginClass = 'PlgSystemVediSMM';
 $nativePlugin = new $nativePluginClass(['shorten_links' => '0', 'add_source' => '1']);
@@ -220,8 +233,14 @@ joomla_submission_check('native Joomla save event clears stale source state befo
         'add_source' => false,
     ]);
 
+$GLOBALS['joomla_test_application'] = new class {
+    public function isClient(string $client): bool { return false; }
+};
 $preparedForm = new class {
     public ?string $loadedFile = null;
+    public bool $removed = false;
+    public function removeField(string $name, string $group): void { $this->removed = true; }
+    public function setFieldAttribute(...$args): void {}
     public function getName(): string { return 'com_content.article'; }
     public function loadFile(string $path): bool { $this->loadedFile = $path; return is_file($path); }
 };
@@ -231,6 +250,15 @@ joomla_submission_check('native article form exposes an explicit one-shot submis
     && str_ends_with($preparedForm->loadedFile, '/forms/article.xml')
     && str_contains((string) file_get_contents($preparedForm->loadedFile), 'name="submit_action"')
     && str_contains((string) file_get_contents($preparedForm->loadedFile), 'value="draft"'));
+
+joomla_submission_check('article without a token does not offer an action', $preparedForm->removed);
+$savedPlugin = new $nativePluginClass(['token' => 'existing-token']);
+foreach (['' => 'existing-token', 'replace' => 'replace', 'remove' => ''] as $input => $expected) {
+    $extensionRow->params = json_encode(['token' => $input, 'remove_token' => (int) ($input === 'remove')]);
+    $savedPlugin->onExtensionBeforeSave('com_plugins.plugin', $extensionRow, false);
+    $stored = json_decode($extensionRow->params, true);
+    joomla_submission_check('save preserves, replaces or removes the token: ' . $input, $stored['token'] === $expected && !isset($stored['remove_token']));
+}
 
 $nativeRequests = [];
 $GLOBALS['joomla_test_http'] = new class($nativeRequests) {
@@ -292,6 +320,10 @@ joomla_submission_check('explicit native article save reaches configured API wit
 $nativeSubmissionPlugin->onContentAfterSave('com_content.article', $savedArticle, false, [
     'vedismm' => ['submit_action' => ''],
 ]);
+joomla_submission_check('localized success links to the confirmed draft', str_contains($GLOBALS['joomla_test_application']->messages[0]['message'], '/app/posts/777/edit') && str_contains($GLOBALS['joomla_test_application']->messages[0]['message'], 'ВедиSMM'));
+joomla_submission_check('the Joomla site secret is never transmitted', !str_contains(json_encode($nativeRequests), 'site-secret'));
+$nativePlugin->onContentAfterSave('com_content.article', $savedArticle, false, ['vedismm' => ['submit_action' => 'draft']]);
+joomla_submission_check('missing token never contacts VediSMM', count($nativeRequests) === 1);
 joomla_submission_check('ordinary Joomla article saves do not create duplicate drafts', count($nativeRequests) === 1);
 
 \Joomla\CMS\Session\Session::$valid = false;

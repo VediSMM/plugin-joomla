@@ -2,9 +2,10 @@
 <form>
   <fields name="params">
     <fieldset name="basic">
-      <field name="token" type="password" label="PLG_SYSTEM_VEDISMM_TOKEN" autocomplete="off" filter="raw" />
-      <field name="api_base_url" type="url" label="PLG_SYSTEM_VEDISMM_API_BASE_URL" default="https://vedismm.ru/api/v1" filter="url" />
-      <field name="remove_token" type="radio" label="PLG_SYSTEM_VEDISMM_REMOVE_TOKEN" default="0">
+      <field name="connect" type="note" description="PLG_SYSTEM_VEDISMM_CONNECT" />
+      <field name="token" type="password" label="PLG_SYSTEM_VEDISMM_TOKEN" description="PLG_SYSTEM_VEDISMM_TOKEN_DESC" autocomplete="new-password" maxlength="1024" lock="true" filter="raw" />
+      <field name="api_base_url" type="url" label="PLG_SYSTEM_VEDISMM_API_BASE_URL" description="PLG_SYSTEM_VEDISMM_API_BASE_URL_DESC" default="https://vedismm.ru/api/v1" filter="url" />
+      <field name="remove_token" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_SYSTEM_VEDISMM_REMOVE_TOKEN" default="0">
         <option value="0">JNO</option>
         <option value="1">JYES</option>
       </field>

@@ -2,6 +2,7 @@
 <form>
   <fields name="vedismm">
     <fieldset name="vedismm_submission" label="PLG_SYSTEM_VEDISMM_ARTICLE_FIELDSET">
+      <field name="overview" type="note" description="PLG_SYSTEM_VEDISMM_OVERVIEW" />
       <field name="submit_action" type="list" label="PLG_SYSTEM_VEDISMM_ARTICLE_ACTION" description="PLG_SYSTEM_VEDISMM_ARTICLE_ACTION_DESC" default="" filter="cmd">
         <option value="">PLG_SYSTEM_VEDISMM_ARTICLE_ACTION_NONE</option>
         <option value="draft">PLG_SYSTEM_VEDISMM_ARTICLE_ACTION_DRAFT</option>

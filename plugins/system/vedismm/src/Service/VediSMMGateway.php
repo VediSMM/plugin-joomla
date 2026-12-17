@@ -47,9 +47,9 @@ final class VediSMMGateway
                 'headers' => ['Authorization' => 'Bearer ' . $this->token, 'Content-Type' => 'application/json'] + $headers,
                 'body' => $body,
             ]);
-        } catch (Throwable $exception) {
-            $redacted = (string) preg_replace('/Bearer\s+\S+/i', 'Bearer [redacted]', str_replace($this->token, '[redacted]', $exception->getMessage()));
-            throw new RuntimeException('vedismm_api_error: ' . $redacted, 0, $exception);
+        } catch (Throwable) {
+            // Transport exceptions may include credentials and raw response bodies.
+            throw new RuntimeException('vedismm_api_error');
         }
 
         self::requireSuccess($response);
