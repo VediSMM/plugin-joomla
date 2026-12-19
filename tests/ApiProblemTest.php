@@ -18,6 +18,7 @@ foreach ([
     [422, 'inactive_account', 'https://vedismm.ru/app/accounts'],
     [401, 'invalid_token', 'API token'],
     [403, 'insufficient_scope', 'permissions'],
+    [429, 'rate_limit_exceeded', 'request limit'],
     [503, 'provider_unavailable', 'temporarily unavailable'],
     [422, 'unrecognized_code', 'HTTP 422'],
 ] as [$status, $code, $expected]) {

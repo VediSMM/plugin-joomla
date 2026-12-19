@@ -44,7 +44,7 @@ final class VediSMMGateway
             $response = ($this->transport)([
                 'method' => 'POST',
                 'path' => $path,
-                'headers' => ['Authorization' => 'Bearer ' . $this->token, 'Content-Type' => 'application/json'] + $headers,
+                'headers' => ['Authorization' => 'Bearer ' . $this->token, 'Content-Type' => 'application/json', 'X-VediSMM-Client' => 'plugin-joomla'] + $headers,
                 'body' => $body,
             ]);
         } catch (Throwable) {
@@ -73,6 +73,7 @@ final class VediSMMGateway
             ($body['code'] ?? null) === 'inactive_account' =>
                 'VediSMM requires attention for a connected social account. Check or reconnect it at https://vedismm.ru/app/accounts.',
             $status === 401 => 'VediSMM rejected the API token. Update it in the integration settings.',
+            $status === 429 => 'VediSMM request limit reached. Pause requests and check https://vedismm.ru/app/api.',
             $status === 403 => 'VediSMM denied the operation. Check the API token permissions.',
             ($body['code'] ?? null) === 'provider_unavailable' =>
                 'VediSMM could not reach the social network. It is temporarily unavailable.',
