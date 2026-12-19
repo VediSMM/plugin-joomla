@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 - 2026-12-19
+
+- The plugin identifies the CMS in authenticated requests and reports HTTP 429.
+
 ## 1.4.0 - 2026-12-17
 
 - Add an optional VK community message button to new drafts.
