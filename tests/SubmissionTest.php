@@ -85,6 +85,7 @@ joomla_submission_check('draft sends normalized body with stable key',
     $draft['post_id'] === 301
     && $draft['status'] === 'draft'
     && $calls[0]['headers']['Authorization'] === 'Bearer secret-token'
+    && $calls[0]['headers']['X-VediSMM-Client'] === 'plugin-joomla'
     && $calls[0]['headers']['Idempotency-Key'] === 'cms:install-abc:article:42:7:draft'
     && $calls[0]['body'] === [
         'title' => 'Title',
