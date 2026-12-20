@@ -18,11 +18,11 @@ final class JoomlaTransport
         $path = '/' . ltrim((string) ($request['path'] ?? ''), '/');
         $body = is_array($request['body'] ?? null) ? $request['body'] : [];
         $headers = is_array($request['headers'] ?? null) ? $request['headers'] : [];
-        $response = HttpFactory::getHttp(['follow_location' => false, 'timeout' => 15])->post(
-            rtrim($this->baseUrl, '/') . $path,
-            json_encode($body, JSON_THROW_ON_ERROR),
-            $headers,
-        );
+        $http = HttpFactory::getHttp(['follow_location' => false, 'timeout' => 15]);
+        $url = rtrim($this->baseUrl, '/') . $path;
+        $response = ($request['method'] ?? 'POST') === 'GET'
+            ? $http->get($url, $headers)
+            : $http->post($url, json_encode($body, JSON_THROW_ON_ERROR), $headers);
         $status = (int) ($response->code ?? 0);
 
         $decoded = json_decode((string) ($response->body ?? ''), true);

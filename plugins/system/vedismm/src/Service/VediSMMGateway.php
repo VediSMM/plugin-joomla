@@ -38,11 +38,11 @@ final class VediSMMGateway
     }
 
     /** @param array<string,string> $headers @param array<string,mixed> $body @return array{headers:array<string,string>,body:array<string,mixed>} */
-    private function request(string $path, array $headers, array $body): array
+    private function request(string $path, array $headers, array $body, string $method = 'POST'): array
     {
         try {
             $response = ($this->transport)([
-                'method' => 'POST',
+                'method' => $method,
                 'path' => $path,
                 'headers' => ['Authorization' => 'Bearer ' . $this->token, 'Content-Type' => 'application/json', 'X-VediSMM-Client' => 'plugin-joomla'] + $headers,
                 'body' => $body,
@@ -81,5 +81,17 @@ final class VediSMMGateway
         };
 
         throw new RuntimeException($message, $status);
+    }
+
+    /** @return array<string,mixed> */
+    public function getAudienceReport(int $days = 30, ?int $accountId = null, int $page = 1): array
+    {
+        if (!in_array($days, [7, 30, 90], true) || $page < 1 || $page > 1000000
+            || ($accountId !== null && ($accountId < 1 || $accountId > 9999999999))) {
+            throw new \InvalidArgumentException('invalid_audience_filter');
+        }
+        $path = '/analytics/audience-report?' . http_build_query(['days' => $days, 'page' => $page, 'account_id' => $accountId], '', '&');
+
+        return $this->request($path, [], [], 'GET');
     }
 }
