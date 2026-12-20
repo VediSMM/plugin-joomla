@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.0] - 2026-12-20
+
+- Open the VediSMM audience report and optionally read workspace audience data on the server with analytics:read.
+
 ## 1.4.1 - 2026-12-19
 
 - The plugin identifies the CMS in authenticated requests and reports HTTP 429.

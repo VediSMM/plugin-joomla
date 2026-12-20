@@ -46,3 +46,20 @@ if (($accepted['body']['data']['id'] ?? null) !== 5) {
     exit(1);
 }
 echo "VediSMM API problem compatibility passed.\n";
+
+$transport = static function (array $request): array {
+    if ($request['method'] !== 'GET' || $request['path'] !== '/analytics/audience-report?days=7&page=2&account_id=42'
+        || $request['headers']['Authorization'] !== 'Bearer token-for-tests' || isset($request['headers']['Idempotency-Key'])) {
+        throw new RuntimeException('Unexpected audience request.');
+    }
+    return ['status' => 200, 'body' => ['data' => ['total' => 0]]];
+};
+$gateway = new VediSMMGateway('token-for-tests', $transport);
+if ($gateway->getAudienceReport(7, 42, 2)['body']['data']['total'] !== 0) {
+    throw new RuntimeException('Missing zero audience.');
+}
+try {
+    $gateway->getAudienceReport(8);
+    throw new RuntimeException('Invalid period accepted.');
+} catch (InvalidArgumentException) {
+}

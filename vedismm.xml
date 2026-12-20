@@ -2,7 +2,7 @@
 <extension type="plugin" group="system" method="upgrade">
   <name>PLG_SYSTEM_VEDISMM</name>
   <author>VediSMM</author>
-  <version>1.4.1</version>
+  <version>1.5.0</version>
   <description>PLG_SYSTEM_VEDISMM_DESCRIPTION</description>
   <files folder="plugins/system/vedismm">
     <filename plugin="vedismm">vedismm.php</filename>
@@ -30,6 +30,7 @@
         </field>
       </fieldset>
       <fieldset name="tracking" label="PLG_SYSTEM_VEDISMM_TRACKING">
+        <field name="audience" type="note" description="PLG_SYSTEM_VEDISMM_AUDIENCE" />
         <field name="vk_message_button" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_SYSTEM_VEDISMM_VK_MESSAGE_BUTTON" description="PLG_SYSTEM_VEDISMM_VK_MESSAGE_BUTTON_DESC" default="0" filter="integer">
           <option value="0">JNO</option>
           <option value="1">JYES</option>
