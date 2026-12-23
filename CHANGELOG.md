@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.1] - 2026-12-23
+
+- Support draft creation with a VediSMM token scoped to one VK community. Reject conflicting selections before sending a request.
+
 ## [1.5.0] - 2026-12-20
 
 - Open the VediSMM audience report and optionally read workspace audience data on the server with analytics:read.
