@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.6.0] - 2026-12-28
+
+- Document client-bound agency credentials for server publishing.
+
 ## [1.5.1] - 2026-12-23
 
 - Support draft creation with a VediSMM token scoped to one VK community. Reject conflicting selections before sending a request.
