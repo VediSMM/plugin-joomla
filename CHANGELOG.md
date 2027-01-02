@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+Open RSS and Atom setup in the owner workspace and check for duplicate submissions.
+
 ## [1.6.0] - 2026-12-28
 
 - Document client-bound agency credentials for server publishing.

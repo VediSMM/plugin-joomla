@@ -1,6 +1,6 @@
 # VediSMM for Joomla
 
-Version 1.6.0. Create drafts from saved content. Ordinary saves send nothing. Select networks and publishing time in VediSMM.
+Version 1.7.0. Create drafts from saved content. Ordinary saves send nothing. Select networks and publishing time in VediSMM.
 
 ## Connect
 
